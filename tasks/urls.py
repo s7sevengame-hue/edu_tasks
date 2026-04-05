@@ -34,6 +34,11 @@ urlpatterns = [
 
     # Profile
     path('profile/', views.profile, name='profile'),
+    path(
+        'profile/reset-progress/',
+        views.reset_progress,
+        name='reset_progress',
+    ),
 
     # Registration (custom)
     path('accounts/register/', views.register, name='register'),

@@ -188,13 +188,63 @@
 {% endif %}
 
 <!-- Quick Actions -->
-<div class="text-center">
+<div class="text-center mb-4">
     <a href="{% url 'tasks:solve_mode' %}" class="btn btn-primary btn-lg me-2">
         <i class="fas fa-pencil-alt me-1"></i>Продолжить решение
     </a>
     <a href="{% url 'tasks:task_add' %}" class="btn btn-outline-primary btn-lg">
         <i class="fas fa-plus me-1"></i>Добавить задачу
     </a>
+</div>
+
+<!-- Reset Progress -->
+<div class="card shadow-sm border-danger">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0">
+            <i class="fas fa-exclamation-triangle me-2"></i>Управление прогрессом
+        </h5>
+    </div>
+    <div class="card-body text-center">
+        <p class="text-muted mb-3">
+            Это действие удалит все ваши попытки, очки и серии.
+            Задачи останутся без изменений.
+        </p>
+        <button type="button"
+                class="btn btn-danger btn-lg"
+                data-bs-toggle="modal"
+                data-bs-target="#resetModal">
+            <i class="fas fa-undo me-1"></i>Обнулить прогресс
+        </button>
+    </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div class="modal fade" id="resetModal" tabindex="-1" aria-labelledby="resetModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="resetModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите обнулить <strong>весь прогресс</strong>?</p>
+                <p class="text-muted small">Это действие нельзя отменить.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Отмена
+                </button>
+                <form method="post" action="{% url 'tasks:reset_progress' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-undo me-1"></i>Обнулить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 

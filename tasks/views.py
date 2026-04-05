@@ -677,3 +677,25 @@ def register(request):
         form = CustomUserCreationForm()
 
     return render(request, 'registration/register.html', {'form': form})
+
+
+# ── Reset progress ─────────────────────────────────────────────────────
+
+@login_required
+def reset_progress(request):
+    """Reset all progress data for the current user."""
+    if request.method == 'POST':
+        deleted_count = UserProgress.objects.filter(
+            user=request.user
+        ).delete()[0]
+
+        # Also clear the session keys used for navigation
+        request.session.pop('last_task_id', None)
+
+        messages.success(
+            request,
+            f'Прогресс обнулён. Удалено записей: {deleted_count}.',
+        )
+        return redirect('tasks:profile')
+
+    return redirect('tasks:profile')
