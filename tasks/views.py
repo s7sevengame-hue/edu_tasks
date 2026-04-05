@@ -486,6 +486,9 @@ def profile(request):
     )['total'] or 0
     mastered_count = total_progress.filter(mastered=True).count()
     total_tasks = Task.objects.count()
+    attempted_tasks_count = total_progress.filter(
+        times_attempted__gte=1
+    ).count()
 
     # Calculate streak using Moscow time
     streak = calculate_streak(user)
@@ -493,13 +496,25 @@ def profile(request):
     # Calculate points
     points = (mastered_count * 15) + (total_correct * 5)
 
-    # Overall mastery percentage
+    # Overall mastery percentage (based on mastered / total)
     mastery_percentage = 0
     if total_tasks > 0:
         mastery_percentage = round((mastered_count / total_tasks) * 100, 1)
 
-    # Subject-specific stats
+    # Attempted percentage (tasks with at least 1 attempt / total)
+    attempted_percentage = 0
+    if total_tasks > 0:
+        attempted_percentage = round(
+            (attempted_tasks_count / total_tasks) * 100, 1
+        )
+
+    # Subject-specific stats — use attempted tasks for progress
     chemistry_total = Task.objects.filter(subject='chemistry').count()
+    chemistry_attempted = UserProgress.objects.filter(
+        user=user,
+        task__subject='chemistry',
+        times_attempted__gte=1,
+    ).count()
     chemistry_mastered = UserProgress.objects.filter(
         user=user,
         task__subject='chemistry',
@@ -508,10 +523,15 @@ def profile(request):
     chemistry_percentage = 0
     if chemistry_total > 0:
         chemistry_percentage = round(
-            (chemistry_mastered / chemistry_total) * 100, 1
+            (chemistry_attempted / chemistry_total) * 100, 1
         )
 
     biology_total = Task.objects.filter(subject='biology').count()
+    biology_attempted = UserProgress.objects.filter(
+        user=user,
+        task__subject='biology',
+        times_attempted__gte=1,
+    ).count()
     biology_mastered = UserProgress.objects.filter(
         user=user,
         task__subject='biology',
@@ -520,7 +540,7 @@ def profile(request):
     biology_percentage = 0
     if biology_total > 0:
         biology_percentage = round(
-            (biology_mastered / biology_total) * 100, 1
+            (biology_attempted / biology_total) * 100, 1
         )
 
     # Recent progress for chart (last 7 days)
@@ -533,14 +553,18 @@ def profile(request):
         'total_attempted': total_attempted,
         'total_correct': total_correct,
         'mastered_count': mastered_count,
+        'attempted_tasks_count': attempted_tasks_count,
         'total_tasks': total_tasks,
         'streak': streak,
         'points': points,
         'mastery_percentage': mastery_percentage,
+        'attempted_percentage': attempted_percentage,
         'chemistry_total': chemistry_total,
+        'chemistry_attempted': chemistry_attempted,
         'chemistry_mastered': chemistry_mastered,
         'chemistry_percentage': chemistry_percentage,
         'biology_total': biology_total,
+        'biology_attempted': biology_attempted,
         'biology_mastered': biology_mastered,
         'biology_percentage': biology_percentage,
         'recent_progress': recent_progress,
@@ -632,11 +656,16 @@ def get_recent_progress_data(user, days=7):
 
 
 def get_difficulty_progress(user):
-    """Get mastery progress broken down by difficulty."""
+    """Get progress broken down by difficulty (based on attempted tasks)."""
     result = []
 
     for diff_key, diff_label in Task.DIFFICULTY_CHOICES:
         total = Task.objects.filter(difficulty=diff_key).count()
+        attempted = UserProgress.objects.filter(
+            user=user,
+            task__difficulty=diff_key,
+            times_attempted__gte=1,
+        ).count()
         mastered = UserProgress.objects.filter(
             user=user,
             task__difficulty=diff_key,
@@ -644,7 +673,7 @@ def get_difficulty_progress(user):
         ).count()
 
         if total > 0:
-            percentage = round((mastered / total) * 100, 1)
+            percentage = round((attempted / total) * 100, 1)
         else:
             percentage = 0
 
@@ -652,6 +681,7 @@ def get_difficulty_progress(user):
             'key': diff_key,
             'label': diff_label,
             'total': total,
+            'attempted': attempted,
             'mastered': mastered,
             'percentage': percentage,
         })

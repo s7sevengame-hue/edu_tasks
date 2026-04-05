@@ -77,15 +77,16 @@
         <div class="progress" style="height: 30px;">
             <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
                  role="progressbar"
-                 style="width: {{ mastery_percentage }}%"
-                 aria-valuenow="{{ mastery_percentage }}"
+                 style="width: {{ attempted_percentage }}%"
+                 aria-valuenow="{{ attempted_percentage }}"
                  aria-valuemin="0"
                  aria-valuemax="100">
-                {{ mastery_percentage }}%
+                {{ attempted_percentage }}%
             </div>
         </div>
         <small class="text-muted">
-            Освоено {{ mastered_count }} из {{ total_tasks }} задач
+            Решено {{ attempted_tasks_count }} из {{ total_tasks }} задач
+            (освоено: {{ mastered_count }})
         </small>
     </div>
 </div>
@@ -101,7 +102,7 @@
                 </h5>
                 <div class="d-flex justify-content-between mb-1">
                     <span class="text-muted small">Прогресс</span>
-                    <span class="text-muted small">{{ chemistry_mastered }}/{{ chemistry_total }}</span>
+                    <span class="text-muted small">{{ chemistry_attempted }}/{{ chemistry_total }} (освоено: {{ chemistry_mastered }})</span>
                 </div>
                 <div class="progress mb-2" style="height: 15px;">
                     <div class="progress-bar bg-info"
@@ -125,7 +126,7 @@
                 </h5>
                 <div class="d-flex justify-content-between mb-1">
                     <span class="text-muted small">Прогресс</span>
-                    <span class="text-muted small">{{ biology_mastered }}/{{ biology_total }}</span>
+                    <span class="text-muted small">{{ biology_attempted }}/{{ biology_total }} (освоено: {{ biology_mastered }})</span>
                 </div>
                 <div class="progress mb-2" style="height: 15px;">
                     <div class="progress-bar bg-danger"
@@ -154,7 +155,7 @@
             <div class="col-md-4">
                 <div class="d-flex justify-content-between mb-1">
                     <span class="fw-bold small">{{ diff.label }}</span>
-                    <span class="text-muted small">{{ diff.mastered }}/{{ diff.total }}</span>
+                    <span class="text-muted small">{{ diff.attempted }}/{{ diff.total }} (освоено: {{ diff.mastered }})</span>
                 </div>
                 <div class="progress" style="height: 10px;">
                     <div class="progress-bar
