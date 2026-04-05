@@ -238,12 +238,13 @@ def solve_mode(request):
     if task_id:
         task = get_object_or_404(Task, id=task_id)
     elif subject:
-        # Subject is specified — find a task for that subject
-        viewed_ids = UserProgress.objects.filter(
+        # Subject is specified — find the next unattempted task
+        attempted_ids = UserProgress.objects.filter(
             user=request.user,
+            times_attempted__gte=1,
         ).values_list('task_id', flat=True)
 
-        queryset = Task.objects.exclude(id__in=viewed_ids)
+        queryset = Task.objects.exclude(id__in=attempted_ids)
         queryset = queryset.filter(subject=subject)
         # Exclude broken tasks (corrupted during PDF extraction)
         queryset = queryset.exclude(difficulty='broken')
@@ -252,7 +253,8 @@ def solve_mode(request):
         if category:
             queryset = queryset.filter(topic=category)
 
-        task = queryset.first()
+        # Deterministic ordering by id (oldest first)
+        task = queryset.order_by('id').first()
         if not task:
             if category:
                 messages.info(
@@ -273,37 +275,42 @@ def solve_mode(request):
 
     if task is None:
         # Show subject selection with remaining task counts
-        viewed_ids = UserProgress.objects.filter(
+        attempted_ids = UserProgress.objects.filter(
             user=request.user,
+            times_attempted__gte=1,
         ).values_list('task_id', flat=True)
 
         # Biology categories
         biology_categories = (
             Task.objects.filter(subject='biology')
-            .exclude(id__in=viewed_ids)
+            .exclude(id__in=attempted_ids)
             .exclude(difficulty='broken')
             .values('topic')
             .annotate(count=Count('id'))
             .order_by('topic')
         )
-        biology_total = Task.objects.filter(subject='biology').exclude(difficulty='broken').count()
+        biology_total = Task.objects.filter(
+            subject='biology'
+        ).exclude(difficulty='broken').count()
         biology_remaining = Task.objects.filter(
             subject='biology'
-        ).exclude(id__in=viewed_ids).exclude(difficulty='broken').count()
+        ).exclude(id__in=attempted_ids).exclude(difficulty='broken').count()
 
         # Chemistry categories (symmetric with biology)
         chemistry_categories = (
             Task.objects.filter(subject='chemistry')
-            .exclude(id__in=viewed_ids)
+            .exclude(id__in=attempted_ids)
             .exclude(difficulty='broken')
             .values('topic')
             .annotate(count=Count('id'))
             .order_by('topic')
         )
-        chemistry_total = Task.objects.filter(subject='chemistry').exclude(difficulty='broken').count()
+        chemistry_total = Task.objects.filter(
+            subject='chemistry'
+        ).exclude(difficulty='broken').count()
         chemistry_remaining = Task.objects.filter(
             subject='chemistry'
-        ).exclude(id__in=viewed_ids).exclude(difficulty='broken').count()
+        ).exclude(id__in=attempted_ids).exclude(difficulty='broken').count()
 
         context = {
             'task': None,
@@ -356,24 +363,23 @@ def solve_mode(request):
 
             progress.save()
 
-    # Count tasks already viewed (any UserProgress entry exists)
-    viewed_ids = UserProgress.objects.filter(
-        user=request.user,
-    ).values_list('task_id', flat=True)
-
-    completed_count = Task.objects.filter(
-        id__in=viewed_ids,
+    # Calculate progress within this category
+    attempted_in_category = Task.objects.filter(
+        userprogress__user=request.user,
+        userprogress__times_attempted__gte=1,
         subject=task.subject,
         topic=task.topic,
-    ).exclude(id=task.id).count()
+    ).exclude(id=task.id).distinct().count()
 
-    # Total tasks in this category
-    total_query = Task.objects.filter(subject=task.subject, topic=task.topic)
-    total_count = total_query.count()
+    # Total tasks in this category (excluding broken)
+    total_count = Task.objects.filter(
+        subject=task.subject,
+        topic=task.topic,
+    ).exclude(difficulty='broken').count()
 
-    # Current position = already viewed + 1
-    tasks_viewed = completed_count + 1
-    remaining_count = total_count - tasks_viewed
+    # Current position: tasks attempted in category + current task
+    current_position = attempted_in_category + 1
+    remaining_count = max(0, total_count - current_position)
 
     # Get previous task ID from session (for "back" button)
     prev_task_id = request.session.get('last_task_id')
@@ -388,9 +394,11 @@ def solve_mode(request):
         'is_correct': is_correct,
         'chemistry_total': Task.objects.filter(
             subject='chemistry'
-        ).count(),
-        'biology_total': Task.objects.filter(subject='biology').count(),
-        'tasks_viewed': tasks_viewed,
+        ).exclude(difficulty='broken').count(),
+        'biology_total': Task.objects.filter(
+            subject='biology'
+        ).exclude(difficulty='broken').count(),
+        'current_position': current_position,
         'remaining_count': remaining_count,
         'total_count': total_count,
         'prev_task_id': prev_task_id,
