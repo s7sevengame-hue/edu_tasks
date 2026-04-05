@@ -27,3 +27,7 @@ db.sqlite3
 # OS
 .DS_Store
 Thumbs.db
+
+# Source files (PDF extraction)
+source_files/
+source_files_txt/
