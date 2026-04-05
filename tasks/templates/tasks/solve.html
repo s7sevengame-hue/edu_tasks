@@ -20,9 +20,25 @@
     background: rgba(255, 255, 255, 0.1);
     border-radius: 0.5rem;
     padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background 0.15s ease, border 0.15s ease;
+    border: 2px solid transparent;
 }
 .option-item:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.25);
+}
+.option-item.selected {
+    background: rgba(255, 255, 255, 0.35);
+    border-color: rgba(255, 255, 255, 0.9);
+    font-weight: 600;
+}
+.option-item input[type="radio"] {
+    display: none;
+}
+.option-item label {
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 0;
 }
 </style>
 {% endblock %}
@@ -78,100 +94,60 @@
         </div>
         {% endif %}
 
-        <!-- Task Card -->
-        <div class="card shadow-lg border-0 mb-4">
-            <div class="card-body" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1rem;">
-                <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
-                <h4 class="fw-bold mb-2">Условие задачи:</h4>
-                {% if question_options %}
-                <!-- Multiple choice: radio buttons -->
-                <p class="fs-5 mb-3">{{ question_text }}</p>
-                <form id="optionsForm">
+        <!-- Answer Form wraps the entire interactive area -->
+        <form method="post" novalidate id="solveForm">
+            {% csrf_token %}
+
+            <!-- Task Card with Interactive Options -->
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-body" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1rem;">
+                    <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
+                    <h4 class="fw-bold mb-3">Условие задачи:</h4>
+
+                    {% if question_options %}
+                    <!-- Multiple choice: interactive radio options in card -->
+                    <p class="fs-5 mb-4">{{ question_text }}</p>
                     {% for num, opt in question_options %}
-                    <div class="form-check mb-2 p-2 rounded" style="background: rgba(255,255,255,0.1);">
-                        <input class="form-check-input" type="radio"
-                               name="user_answer" id="opt{{ num }}"
-                               value="{{ num }}" required>
-                        <label class="form-check-label" for="opt{{ num }}">
-                            <strong>{{ num }}.</strong> {{ opt }}
+                    <div class="option-item mb-2 {% if form.user_answer.value == num %}selected{% endif %}"
+                         onclick="this.closest('form').querySelectorAll('.option-item').forEach(el => el.classList.remove('selected')); this.classList.add('selected'); this.querySelector('input').checked = true;">
+                        <input type="radio"
+                               name="user_answer"
+                               id="opt{{ num }}"
+                               value="{{ num }}"
+                               {% if form.user_answer.value == num %}checked{% endif %}>
+                        <label for="opt{{ num }}" class="d-flex align-items-center">
+                            <span class="badge bg-light text-dark me-3 fs-6">{{ num }}</span>
+                            <span>{{ opt }}</span>
                         </label>
                     </div>
                     {% endfor %}
-                </form>
-                {% else %}
-                <!-- Free text question -->
-                <p class="fs-5">{{ task.question|format_question }}</p>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Answer Form -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-light">
-                <h5 class="mb-0">
-                    <i class="fas fa-keyboard me-2"></i>Ваш ответ
-                </h5>
-            </div>
-            <div class="card-body">
-                <form method="post" novalidate>
-                    {% csrf_token %}
-
-                    {% if form.non_field_errors %}
-                    <div class="alert alert-danger">
-                        {% for error in form.non_field_errors %}
-                        <p class="mb-0">{{ error }}</p>
-                        {% endfor %}
-                    </div>
+                    {% else %}
+                    <!-- Free text question -->
+                    <p class="fs-5">{{ task.question|format_question }}</p>
                     {% endif %}
 
-                    <div class="mb-3">
-                        {% if question_options %}
-                        <!-- Render hidden radio inputs so the form submits correctly -->
-                        {% for num, opt in question_options %}
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="radio"
-                                   name="user_answer" id="input_opt{{ num }}"
-                                   value="{{ num }}"
-                                   {% if form.user_answer.value == num %}checked{% endif %}>
-                            <label class="form-check-label fw-bold" for="input_opt{{ num }}">
-                                Вариант {{ num }}
-                            </label>
-                        </div>
-                        {% endfor %}
-                        {% else %}
-                        <label for="{{ form.user_answer.id_for_label }}" class="form-label fw-bold">
-                            {{ form.user_answer.label }}
-                        </label>
-                        {{ form.user_answer }}
-                        <div class="form-text">
-                            Введите номера верных вариантов без пробелов (например: 124).
-                        </div>
-                        {% endif %}
-                        {% if form.user_answer.errors %}
-                        <div class="invalid-feedback d-block">
-                            {% for error in form.user_answer.errors %}
-                            {{ error }}
-                            {% endfor %}
-                        </div>
-                        {% endif %}
+                    <!-- Submit Button inside card -->
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-check me-1"></i>Проверить
+                        </button>
                     </div>
+                </div>
+            </div>
+        </form>
 
-                    <button type="submit" class="btn btn-success btn-lg w-100">
-                        <i class="fas fa-check me-1"></i>Проверить
-                    </button>
-                </form>
-
-                <!-- Result -->
-                {% if result %}
-                <hr>
+        <!-- Result (shown after submission) -->
+        {% if result %}
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body text-center">
                 {% if is_correct %}
-                <div class="alert alert-success text-center">
+                <div class="alert alert-success text-center border-0">
                     <i class="fas fa-check-circle fa-2x mb-2"></i>
                     <h5 class="fw-bold">Правильно!</h5>
                     <p class="mb-0">Отличная работа, продолжайте в том же духе!</p>
                 </div>
                 {% else %}
-                <div class="alert alert-danger text-center">
+                <div class="alert alert-danger text-center border-0">
                     <i class="fas fa-times-circle fa-2x mb-2"></i>
                     <h5 class="fw-bold">Неправильно</h5>
                     <p class="mb-1">Ваш ответ: <strong>{{ form.user_answer.value }}</strong></p>
@@ -180,14 +156,19 @@
                 {% endif %}
 
                 {% if task.explanation %}
-                <div class="alert alert-info">
+                <div class="alert alert-info border-0">
                     <h6 class="fw-bold"><i class="fas fa-lightbulb me-1"></i>Объяснение:</h6>
                     <p class="mb-0">{{ task.explanation }}</p>
                 </div>
                 {% endif %}
-                {% endif %}
             </div>
-            <div class="card-footer bg-light text-center">
+        </div>
+        {% endif %}
+
+        <!-- Navigation Buttons -->
+        {% if task %}
+        <div class="card shadow-sm border-0">
+            <div class="card-body text-center">
                 {% if prev_task_id %}
                 <a href="{% url 'tasks:solve_mode' %}?task_id={{ prev_task_id }}" class="btn btn-outline-secondary me-2">
                     <i class="fas fa-backward me-1"></i>Предыдущая задача
@@ -204,6 +185,7 @@
                 </a>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 
