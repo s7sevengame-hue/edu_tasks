@@ -1,0 +1,229 @@
+/* ============================================
+   EduTasks — Custom Styles
+   ============================================ */
+
+/* ── General ──────────────────────────────── */
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+main {
+    flex: 1;
+}
+
+/* ── Navbar ───────────────────────────────── */
+
+.navbar-brand {
+    font-size: 1.3rem;
+}
+
+.nav-link {
+    transition: opacity 0.2s;
+}
+
+.nav-link:hover {
+    opacity: 0.8;
+}
+
+/* ── Cards ────────────────────────────────── */
+
+.hover-shadow {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hover-shadow:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ── Flip Card (Solve Mode) ───────────────── */
+
+.flip-card {
+    perspective: 1000px;
+    min-height: 250px;
+    cursor: pointer;
+}
+
+.flip-card-inner {
+    position: relative;
+    width: 100%;
+    min-height: 250px;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+
+.flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+}
+
+.flip-card-front,
+.flip-card-back {
+    position: relative;
+    width: 100%;
+    min-height: 250px;
+    backface-visibility: hidden;
+    border-radius: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+}
+
+.flip-card-front {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.flip-card-back {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    transform: rotateY(180deg);
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* ── Stat Cards (Profile) ─────────────────── */
+
+.stat-card {
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+/* ── Progress Bars ────────────────────────── */
+
+.progress {
+    border-radius: 0.5rem;
+}
+
+.progress-bar {
+    border-radius: 0.5rem;
+}
+
+/* ── Forms ────────────────────────────────── */
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+/* ── Buttons ──────────────────────────────── */
+
+.btn {
+    transition: all 0.2s;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+/* ── Alerts ───────────────────────────────── */
+
+.alert {
+    border-radius: 0.5rem;
+}
+
+/* ── Footer ───────────────────────────────── */
+
+footer {
+    margin-top: auto;
+}
+
+/* ── Responsive Tweaks ────────────────────── */
+
+@media (max-width: 768px) {
+    .flip-card {
+        min-height: 220px;
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+        padding: 1.5rem;
+    }
+
+    .flip-card-front h4,
+    .flip-card-back h4 {
+        font-size: 1.3rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .flip-card {
+        min-height: 200px;
+    }
+
+    .navbar-brand {
+        font-size: 1.1rem;
+    }
+
+    h1.display-4 {
+        font-size: 2rem;
+    }
+}
+
+/* ── Animations ───────────────────────────── */
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.card {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+/* ── Badge Tweaks ─────────────────────────── */
+
+.badge {
+    font-weight: 500;
+}
+
+/* ── Breadcrumb ───────────────────────────── */
+
+.breadcrumb {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
+/* ── Pagination ───────────────────────────── */
+
+.page-link {
+    color: #667eea;
+}
+
+.page-link:hover {
+    color: #764ba2;
+}
+
+.page-item.active .page-link {
+    background-color: #667eea;
+    border-color: #667eea;
+}
+
+/* ── List Group Items ─────────────────────── */
+
+.list-group-item {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.list-group-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+}

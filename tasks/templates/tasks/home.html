@@ -1,0 +1,112 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}EduTasks — Тренажёр по химии и биологии{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="text-center py-5">
+    <h1 class="display-4 fw-bold text-primary mb-3">
+        <i class="fas fa-flask me-2"></i>
+        Добро пожаловать в EduTasks!
+    </h1>
+    <p class="lead text-muted mb-4">
+        Персональный тренажёр для изучения химии и биологии.<br>
+        Решайте задачи, отслеживайте прогресс и учитесь эффективно!
+    </p>
+    <div class="d-flex justify-content-center gap-3 mb-5">
+        {% if not user.is_authenticated %}
+        <a href="{% url 'tasks:register' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-user-plus me-2"></i>Начать обучение
+        </a>
+        <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg">
+            <i class="fas fa-sign-in-alt me-2"></i>Войти
+        </a>
+        {% else %}
+        <a href="{% url 'tasks:solve_mode' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-pencil-alt me-2"></i>Решать задачи
+        </a>
+        <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-primary btn-lg">
+            <i class="fas fa-list-alt me-2"></i>Все задачи
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Statistics -->
+<section class="row g-4 mb-5">
+    <div class="col-md-3 col-6">
+        <div class="card h-100 text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-tasks fa-2x text-primary mb-3"></i>
+                <h3 class="card-title">{{ total_tasks }}</h3>
+                <p class="text-muted mb-0">Задач в базе</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card h-100 text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-users fa-2x text-success mb-3"></i>
+                <h3 class="card-title">{{ total_users }}</h3>
+                <p class="text-muted mb-0">Пользователей</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card h-100 text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-atom fa-2x text-info mb-3"></i>
+                <h3 class="card-title">{{ chemistry_count }}</h3>
+                <p class="text-muted mb-0">По химии</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card h-100 text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-dna fa-2x text-danger mb-3"></i>
+                <h3 class="card-title">{{ biology_count }}</h3>
+                <p class="text-muted mb-0">По биологии</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features -->
+<section class="row g-4">
+    <h2 class="text-center mb-4">Возможности приложения</h2>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
+                <h5 class="card-title">Создание задач</h5>
+                <p class="card-text text-muted">
+                    Добавляйте новые задачи по химии и биологии с подробными решениями.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-pencil-alt fa-2x text-success mb-3"></i>
+                <h5 class="card-title">Режим решения</h5>
+                <p class="card-text text-muted">
+                    Решайте задачи с мгновенной проверкой и объяснениями.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                <h5 class="card-title">Личный прогресс</h5>
+                <p class="card-text text-muted">
+                    Отслеживайте статистику, серии дней и очки по каждому предмету.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

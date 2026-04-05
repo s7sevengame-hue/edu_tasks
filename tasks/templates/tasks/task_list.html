@@ -1,0 +1,186 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Все задачи — EduTasks{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">
+        <i class="fas fa-list-alt text-primary me-2"></i>
+        Все задачи
+    </h1>
+    {% if user.is_authenticated %}
+    <a href="{% url 'tasks:task_add' %}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Добавить задачу
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters and Search -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <!-- Search -->
+            <div class="col-md-3">
+                <label for="search" class="form-label">Поиск</label>
+                <input type="text" class="form-control" id="search"
+                       name="search" value="{{ current_search }}"
+                       placeholder="Тема или условие...">
+            </div>
+            <!-- Subject Filter -->
+            <div class="col-md-2">
+                <label for="subject" class="form-label">Предмет</label>
+                <select class="form-select" id="subject" name="subject">
+                    <option value="">Все предметы</option>
+                    <option value="chemistry"
+                            {% if current_subject == 'chemistry' %}selected{% endif %}>
+                        Химия
+                    </option>
+                    <option value="biology"
+                            {% if current_subject == 'biology' %}selected{% endif %}>
+                        Биология
+                    </option>
+                </select>
+            </div>
+            <!-- Difficulty Filter -->
+            <div class="col-md-2">
+                <label for="difficulty" class="form-label">Сложность</label>
+                <select class="form-select" id="difficulty" name="difficulty">
+                    <option value="">Любая</option>
+                    <option value="easy"
+                            {% if current_difficulty == 'easy' %}selected{% endif %}>
+                        Легко
+                    </option>
+                    <option value="medium"
+                            {% if current_difficulty == 'medium' %}selected{% endif %}>
+                        Средне
+                    </option>
+                    <option value="hard"
+                            {% if current_difficulty == 'hard' %}selected{% endif %}>
+                        Сложно
+                    </option>
+                </select>
+            </div>
+            <!-- Sorting -->
+            <div class="col-md-3">
+                <label for="sort" class="form-label">Сортировка</label>
+                <select class="form-select" id="sort" name="sort">
+                    <option value="-created_at"
+                            {% if current_sort == '-created_at' %}selected{% endif %}>
+                        Сначала новые
+                    </option>
+                    <option value="created_at"
+                            {% if current_sort == 'created_at' %}selected{% endif %}>
+                        Сначала старые
+                    </option>
+                    <option value="topic"
+                            {% if current_sort == 'topic' %}selected{% endif %}>
+                        По теме (А-Я)
+                    </option>
+                    <option value="difficulty"
+                            {% if current_sort == 'difficulty' %}selected{% endif %}>
+                        По сложности
+                    </option>
+                </select>
+            </div>
+            <!-- Submit -->
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-search me-1"></i>Найти
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tasks List -->
+{% if tasks %}
+<div class="list-group">
+    {% for task in tasks %}
+    <div class="list-group-item list-group-item-action shadow-sm border-0 mb-2 rounded">
+        <div class="d-flex w-100 justify-content-between align-items-start">
+            <div>
+                <div class="mb-1">
+                    {% if task.subject == 'chemistry' %}
+                    <span class="badge bg-info me-1">
+                        <i class="fas fa-atom me-1"></i>Химия
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger me-1">
+                        <i class="fas fa-dna me-1"></i>Биология
+                    </span>
+                    {% endif %}
+                    {% if task.difficulty == 'easy' %}
+                    <span class="badge bg-success me-1">Легко</span>
+                    {% elif task.difficulty == 'medium' %}
+                    <span class="badge bg-warning text-dark me-1">Средне</span>
+                    {% else %}
+                    <span class="badge bg-danger me-1">Сложно</span>
+                    {% endif %}
+                </div>
+                <h5 class="mb-1 fw-bold">{{ task.topic }}</h5>
+                <p class="mb-1 text-muted small">
+                    {{ task.question|truncatechars:120 }}
+                </p>
+            </div>
+            <div class="ms-3">
+                <a href="{% url 'tasks:task_detail' task.pk %}"
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye me-1"></i>Подробнее
+                </a>
+            </div>
+        </div>
+        <small class="text-muted">
+            <i class="fas fa-calendar me-1"></i>{{ task.created_at|date:"d.m.Y" }}
+        </small>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if is_paginated %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?page=1&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+                <i class="fas fa-angle-double-left"></i>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.previous_page_number }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+                <i class="fas fa-angle-left"></i>
+            </a>
+        </li>
+        {% endif %}
+
+        <li class="page-item active">
+            <span class="page-link">{{ page_obj.number }}</span>
+        </li>
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.next_page_number }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+                <i class="fas fa-angle-right"></i>
+            </a>
+        </li>
+        <li class="page-item">
+            <a class="page-link"
+               href="?page={{ paginator.num_pages }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+                <i class="fas fa-angle-double-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="alert alert-info text-center">
+    <i class="fas fa-info-circle me-2"></i>
+    Задачи не найдены. Попробуйте изменить параметры поиска.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,245 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Мой профиль — EduTasks{% endblock %}
+
+{% block extra_css %}
+<style>
+.stat-card {
+    transition: transform 0.2s;
+}
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2">
+        <i class="fas fa-user-circle text-primary me-2"></i>
+        Мой профиль
+    </h1>
+    <span class="badge bg-primary fs-6">
+        <i class="fas fa-star me-1"></i>{{ points }} очков
+    </span>
+</div>
+
+<!-- Main Stats -->
+<div class="row g-4 mb-5">
+    <!-- Streak -->
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-fire fa-2x text-danger mb-2"></i>
+                <h3 class="fw-bold text-danger">{{ streak }}</h3>
+                <p class="text-muted mb-0">Дней подряд</p>
+            </div>
+        </div>
+    </div>
+    <!-- Attempted -->
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-pencil-alt fa-2x text-primary mb-2"></i>
+                <h3 class="fw-bold text-primary">{{ total_attempted }}</h3>
+                <p class="text-muted mb-0">Попыток</p>
+            </div>
+        </div>
+    </div>
+    <!-- Mastered -->
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h3 class="fw-bold text-success">{{ mastered_count }}</h3>
+                <p class="text-muted mb-0">Освоено</p>
+            </div>
+        </div>
+    </div>
+    <!-- Accuracy -->
+    <div class="col-md-3 col-6">
+        <div class="card stat-card text-center shadow-sm border-0">
+            <div class="card-body">
+                <i class="fas fa-bullseye fa-2x text-info mb-2"></i>
+                <h3 class="fw-bold text-info">{{ mastery_percentage }}%</h3>
+                <p class="text-muted mb-0">Освоение</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mastery Progress Bar -->
+<div class="card shadow-sm border-0 mb-5">
+    <div class="card-body">
+        <h5 class="card-title fw-bold mb-3">
+            <i class="fas fa-trophy text-warning me-2"></i>Общий прогресс освоения
+        </h5>
+        <div class="progress" style="height: 30px;">
+            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                 role="progressbar"
+                 style="width: {{ mastery_percentage }}%"
+                 aria-valuenow="{{ mastery_percentage }}"
+                 aria-valuemin="0"
+                 aria-valuemax="100">
+                {{ mastery_percentage }}%
+            </div>
+        </div>
+        <small class="text-muted">
+            Освоено {{ mastered_count }} из {{ total_tasks }} задач
+        </small>
+    </div>
+</div>
+
+<!-- Subject Progress -->
+<div class="row g-4 mb-5">
+    <!-- Chemistry -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h5 class="card-title fw-bold mb-3">
+                    <i class="fas fa-atom text-info me-2"></i>Химия
+                </h5>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted small">Прогресс</span>
+                    <span class="text-muted small">{{ chemistry_mastered }}/{{ chemistry_total }}</span>
+                </div>
+                <div class="progress mb-2" style="height: 15px;">
+                    <div class="progress-bar bg-info"
+                         role="progressbar"
+                         style="width: {{ chemistry_percentage }}%"
+                         aria-valuenow="{{ chemistry_percentage }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+                <p class="text-center fw-bold text-info mb-0">{{ chemistry_percentage }}%</p>
+            </div>
+        </div>
+    </div>
+    <!-- Biology -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <h5 class="card-title fw-bold mb-3">
+                    <i class="fas fa-dna text-danger me-2"></i>Биология
+                </h5>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted small">Прогресс</span>
+                    <span class="text-muted small">{{ biology_mastered }}/{{ biology_total }}</span>
+                </div>
+                <div class="progress mb-2" style="height: 15px;">
+                    <div class="progress-bar bg-danger"
+                         role="progressbar"
+                         style="width: {{ biology_percentage }}%"
+                         aria-valuenow="{{ biology_percentage }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+                <p class="text-center fw-bold text-danger mb-0">{{ biology_percentage }}%</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Difficulty Breakdown -->
+{% if difficulty_stats %}
+<div class="card shadow-sm border-0 mb-5">
+    <div class="card-body">
+        <h5 class="card-title fw-bold mb-4">
+            <i class="fas fa-signal text-primary me-2"></i>Прогресс по сложности
+        </h5>
+        <div class="row g-3">
+            {% for diff in difficulty_stats %}
+            <div class="col-md-4">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="fw-bold small">{{ diff.label }}</span>
+                    <span class="text-muted small">{{ diff.mastered }}/{{ diff.total }}</span>
+                </div>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar
+                        {% if diff.key == 'easy' %}bg-success
+                        {% elif diff.key == 'medium' %}bg-warning
+                        {% else %}bg-danger{% endif %}"
+                         role="progressbar"
+                         style="width: {{ diff.percentage }}%"
+                         aria-valuenow="{{ diff.percentage }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Chart: Recent Activity -->
+{% if recent_progress %}
+<div class="card shadow-sm border-0 mb-5">
+    <div class="card-body">
+        <h5 class="card-title fw-bold mb-3">
+            <i class="fas fa-chart-bar text-info me-2"></i>Активность за последние 7 дней
+        </h5>
+        <canvas id="activityChart" height="80"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="text-center">
+    <a href="{% url 'tasks:solve_mode' %}" class="btn btn-primary btn-lg me-2">
+        <i class="fas fa-pencil-alt me-1"></i>Продолжить решение
+    </a>
+    <a href="{% url 'tasks:task_add' %}" class="btn btn-outline-primary btn-lg">
+        <i class="fas fa-plus me-1"></i>Добавить задачу
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+{% if recent_progress %}
+const ctx = document.getElementById('activityChart');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: [{% for day in recent_progress %}'{{ day.date }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [
+            {
+                label: 'Попытки',
+                data: [{% for day in recent_progress %}{{ day.attempts }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                backgroundColor: 'rgba(102, 126, 234, 0.5)',
+                borderColor: 'rgba(102, 126, 234, 1)',
+                borderWidth: 1
+            },
+            {
+                label: 'Правильные',
+                data: [{% for day in recent_progress %}{{ day.correct }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                backgroundColor: 'rgba(40, 167, 69, 0.5)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 1
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { stepSize: 1 }
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

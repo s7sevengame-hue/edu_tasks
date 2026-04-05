@@ -1,0 +1,148 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}
+    {% if form.instance.pk %}
+        Редактирование — EduTasks
+    {% else %}
+        Новая задача — EduTasks
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-primary text-white">
+                <h2 class="h4 mb-0">
+                    <i class="fas fa-{% if form.instance.pk %}edit{% else %}plus-circle{% endif %} me-2"></i>
+                    {% if form.instance.pk %}
+                        Редактирование задачи
+                    {% else %}
+                        Создание новой задачи
+                    {% endif %}
+                </h2>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Non-field errors -->
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                        <p class="mb-0">{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Subject -->
+                    <div class="mb-3">
+                        <label for="{{ form.subject.id_for_label }}" class="form-label fw-bold">
+                            {{ form.subject.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.subject }}
+                        {% if form.subject.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.subject.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Topic -->
+                    <div class="mb-3">
+                        <label for="{{ form.topic.id_for_label }}" class="form-label fw-bold">
+                            {{ form.topic.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.topic }}
+                        {% if form.topic.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.topic.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Question -->
+                    <div class="mb-3">
+                        <label for="{{ form.question.id_for_label }}" class="form-label fw-bold">
+                            {{ form.question.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.question }}
+                        {% if form.question.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.question.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Correct Answer -->
+                    <div class="mb-3">
+                        <label for="{{ form.correct_answer.id_for_label }}" class="form-label fw-bold">
+                            {{ form.correct_answer.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.correct_answer }}
+                        {% if form.correct_answer.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.correct_answer.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Explanation -->
+                    <div class="mb-3">
+                        <label for="{{ form.explanation.id_for_label }}" class="form-label fw-bold">
+                            {{ form.explanation.label }}
+                        </label>
+                        {{ form.explanation }}
+                        {% if form.explanation.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.explanation.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Difficulty -->
+                    <div class="mb-4">
+                        <label for="{{ form.difficulty.id_for_label }}" class="form-label fw-bold">
+                            {{ form.difficulty.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.difficulty }}
+                        {% if form.difficulty.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.difficulty.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Submit Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i>Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>
+                            {% if form.instance.pk %}Сохранить{% else %}Создать{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

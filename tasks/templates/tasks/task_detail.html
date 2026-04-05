@@ -1,0 +1,147 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}{{ task.topic }} — EduTasks{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'tasks:task_list' %}">Все задачи</a>
+                </li>
+                <li class="breadcrumb-item active">{{ task.topic }}</li>
+            </ol>
+        </nav>
+
+        <!-- Task Detail -->
+        <div class="card shadow-lg border-0">
+            <div class="card-header bg-primary text-white">
+                <h2 class="h4 mb-0">
+                    <i class="fas fa-tasks me-2"></i>
+                    {{ task.topic }}
+                </h2>
+            </div>
+            <div class="card-body">
+                <!-- Badges -->
+                <div class="mb-3">
+                    {% if task.subject == 'chemistry' %}
+                    <span class="badge bg-info fs-6 me-1">
+                        <i class="fas fa-atom me-1"></i>Химия
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger fs-6 me-1">
+                        <i class="fas fa-dna me-1"></i>Биология
+                    </span>
+                    {% endif %}
+                    {% if task.difficulty == 'easy' %}
+                    <span class="badge bg-success fs-6">Легко</span>
+                    {% elif task.difficulty == 'medium' %}
+                    <span class="badge bg-warning text-dark fs-6">Средне</span>
+                    {% else %}
+                    <span class="badge bg-danger fs-6">Сложно</span>
+                    {% endif %}
+                </div>
+
+                <!-- Question -->
+                <div class="mb-4">
+                    <h5 class="text-muted">Условие задачи:</h5>
+                    <div class="alert alert-light border-start border-primary border-4">
+                        <p class="mb-0">{{ task.question }}</p>
+                    </div>
+                </div>
+
+                <!-- Answer -->
+                <div class="mb-4">
+                    <h5 class="text-muted">Правильный ответ:</h5>
+                    <div class="alert alert-success">
+                        <p class="mb-0 fw-bold">{{ task.correct_answer }}</p>
+                    </div>
+                </div>
+
+                <!-- Explanation -->
+                {% if task.explanation %}
+                <div class="mb-3">
+                    <h5 class="text-muted">Объяснение:</h5>
+                    <div class="alert alert-light border-start border-info border-4">
+                        <p class="mb-0">{{ task.explanation }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <hr>
+
+                <!-- User Progress (if authenticated) -->
+                {% if user.is_authenticated and user_progress %}
+                <div class="mt-4">
+                    <h5 class="text-muted">
+                        <i class="fas fa-chart-line me-2"></i>Ваш прогресс:
+                    </h5>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded">
+                                <h4 class="text-primary mb-0">
+                                    {{ user_progress.times_attempted }}
+                                </h4>
+                                <small class="text-muted">Попыток</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded">
+                                <h4 class="text-success mb-0">
+                                    {{ user_progress.get_accuracy_percentage }}%
+                                </h4>
+                                <small class="text-muted">Точность</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded">
+                                <h4 class="mb-0">
+                                    {% if user_progress.mastered %}
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    {% else %}
+                                    <i class="fas fa-clock text-warning"></i>
+                                    {% endif %}
+                                </h4>
+                                <small class="text-muted">
+                                    {% if user_progress.mastered %}Освоено{% else %}В процессе{% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-light d-flex justify-content-between">
+                <small class="text-muted">
+                    <i class="fas fa-calendar me-1"></i>
+                    Создано: {{ task.created_at|date:"d.m.Y" }}
+                </small>
+                {% if user.is_authenticated %}
+                <div>
+                    <a href="{% url 'tasks:solve_mode' %}?task_id={{ task.pk }}"
+                       class="btn btn-sm btn-success me-2">
+                        <i class="fas fa-pencil-alt me-1"></i>Решить
+                    </a>
+                    <a href="{% url 'tasks:task_edit' task.pk %}"
+                       class="btn btn-sm btn-outline-primary me-2">
+                        <i class="fas fa-edit me-1"></i>Редактировать
+                    </a>
+                    <a href="{% url 'tasks:task_delete' task.pk %}"
+                       class="btn btn-sm btn-outline-danger">
+                        <i class="fas fa-trash me-1"></i>Удалить
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Назад к списку
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

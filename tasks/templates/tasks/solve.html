@@ -1,0 +1,254 @@
+{% extends 'tasks/base.html' %}
+
+{% block title %}Решение задач — EduTasks{% endblock %}
+
+{% block extra_css %}
+<style>
+.flip-card {
+    perspective: 1000px;
+    min-height: 250px;
+    cursor: pointer;
+}
+.flip-card-inner {
+    position: relative;
+    width: 100%;
+    min-height: 250px;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+.flip-card.flipped .flip-card-inner {
+    transform: rotateY(180deg);
+}
+.flip-card-front, .flip-card-back {
+    position: relative;
+    width: 100%;
+    min-height: 250px;
+    backface-visibility: hidden;
+    border-radius: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+.flip-card-front {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+.flip-card-back {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    transform: rotateY(180deg);
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+.subject-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+}
+.subject-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.15) !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% if task %}
+<!-- Solve Mode -->
+<div class="text-center mb-4">
+    <h1 class="h2">
+        <i class="fas fa-pencil-alt text-primary me-2"></i>
+        Режим решения задач
+    </h1>
+    <p class="text-muted">
+        {% if task.subject == 'chemistry' %}
+        <i class="fas fa-atom text-info me-1"></i>Химия
+        {% else %}
+        <i class="fas fa-dna text-danger me-1"></i>Биология
+        {% endif %}
+        — {{ task.topic }}
+    </p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Task Card with Flip Animation -->
+        <div class="flip-card mb-4" id="flipCard" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+                <div class="flip-card-front shadow-lg">
+                    <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
+                    <h4 class="fw-bold mb-2">Условие задачи:</h4>
+                    <p class="fs-5">{{ task.question }}</p>
+                    <small class="opacity-75 mt-3">Нажмите, чтобы увидеть ответ</small>
+                </div>
+                <div class="flip-card-back shadow-lg">
+                    <i class="fas fa-check-circle fa-2x mb-3 opacity-75"></i>
+                    <h4 class="fw-bold mb-2">Правильный ответ:</h4>
+                    <p class="fs-5">{{ task.correct_answer }}</p>
+                    {% if task.explanation %}
+                    <p class="small fst-italic mt-2 opacity-75">
+                        {{ task.explanation|truncatechars:150 }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Answer Form -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="fas fa-keyboard me-2"></i>Ваш ответ
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                        <p class="mb-0">{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.user_answer.id_for_label }}" class="form-label fw-bold">
+                            {{ form.user_answer.label }}
+                        </label>
+                        {{ form.user_answer }}
+                        {% if form.user_answer.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.user_answer.errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-check me-1"></i>Проверить
+                    </button>
+                </form>
+
+                <!-- Result -->
+                {% if result %}
+                <hr>
+                {% if is_correct %}
+                <div class="alert alert-success text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h5 class="fw-bold">Правильно!</h5>
+                    <p class="mb-0">Отличная работа, продолжайте в том же духе!</p>
+                </div>
+                {% else %}
+                <div class="alert alert-danger text-center">
+                    <i class="fas fa-times-circle fa-2x mb-2"></i>
+                    <h5 class="fw-bold">Неправильно</h5>
+                    <p class="mb-1">Ваш ответ: <strong>{{ form.user_answer.value }}</strong></p>
+                    <p class="mb-0">Правильный ответ: <strong>{{ task.correct_answer }}</strong></p>
+                </div>
+                {% endif %}
+
+                {% if task.explanation %}
+                <div class="alert alert-info">
+                    <h6 class="fw-bold"><i class="fas fa-lightbulb me-1"></i>Объяснение:</h6>
+                    <p class="mb-0">{{ task.explanation }}</p>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+            <div class="card-footer bg-light text-center">
+                <a href="{% url 'tasks:next_task' %}?subject={{ task.subject }}" class="btn btn-primary me-2">
+                    <i class="fas fa-forward me-1"></i>Следующая задача
+                </a>
+                <a href="{% url 'tasks:solve_mode' %}" class="btn btn-outline-info me-2">
+                    <i class="fas fa-layer-group me-1"></i>Выбрать предмет
+                </a>
+                <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-list-alt me-1"></i>Все задачи
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Subject Selection -->
+<div class="text-center mb-5">
+    <h1 class="h2">
+        <i class="fas fa-pencil-alt text-primary me-2"></i>
+        Режим решения задач
+    </h1>
+    <p class="text-muted">Выберите предмет для решения задач</p>
+</div>
+
+<div class="row justify-content-center g-4">
+    <!-- Chemistry -->
+    <div class="col-md-5">
+        <a href="{% url 'tasks:solve_mode' %}?subject=chemistry" class="text-decoration-none">
+            <div class="card subject-card shadow-lg border-0 h-100">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-atom fa-4x text-info mb-4"></i>
+                    <h3 class="fw-bold text-info">Химия</h3>
+                    <p class="text-muted">
+                        {% if chemistry_count > 0 %}
+                        {{ chemistry_count }} задач доступно
+                        {% else %}
+                        Задач пока нет
+                        {% endif %}
+                    </p>
+                    {% if chemistry_count > 0 %}
+                    <span class="btn btn-info btn-lg">
+                        <i class="fas fa-play me-1"></i>Начать
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Biology -->
+    <div class="col-md-5">
+        <a href="{% url 'tasks:solve_mode' %}?subject=biology" class="text-decoration-none">
+            <div class="card subject-card shadow-lg border-0 h-100">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-dna fa-4x text-danger mb-4"></i>
+                    <h3 class="fw-bold text-danger">Биология</h3>
+                    <p class="text-muted">
+                        {% if biology_count > 0 %}
+                        {{ biology_count }} задач доступно
+                        {% else %}
+                        Задач пока нет
+                        {% endif %}
+                    </p>
+                    {% if biology_count > 0 %}
+                    <span class="btn btn-danger btn-lg">
+                        <i class="fas fa-play me-1"></i>Начать
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="text-center mt-5">
+    <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary btn-lg">
+        <i class="fas fa-list-alt me-1"></i>Все задачи
+    </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if task %}
+<script>
+// Auto-flip when result is shown
+{% if result %}
+document.getElementById('flipCard').classList.add('flipped');
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}
