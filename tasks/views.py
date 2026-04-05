@@ -210,6 +210,24 @@ def _normalize_answer(text):
     return text
 
 
+def _extract_question_text(question):
+    """Extract question stem without numbered options for radio-button mode."""
+    if not question:
+        return ''
+    parts = re.split(r'\n\s*1\)\s', question, maxsplit=1)
+    if len(parts) > 1:
+        return parts[0].strip()
+    text = re.sub(r'Варианты\s+ответов:\s*', '', question)
+    return text.strip()
+
+
+def _extract_options(question):
+    """Extract numbered options as a list of (number, text) tuples."""
+    if not question:
+        return []
+    return re.findall(r'(\d+)\)\s*(.+)', question)
+
+
 @login_required
 def solve_mode(request):
     """Display the solve mode for a specific task or subject selection."""
@@ -376,6 +394,9 @@ def solve_mode(request):
         'remaining_count': remaining_count,
         'total_count': total_count,
         'prev_task_id': prev_task_id,
+        # Extract options for radio-button rendering
+        'question_text': _extract_question_text(task.question),
+        'question_options': _extract_options(task.question),
     }
     return render(request, 'tasks/solve.html', context)
 

@@ -83,7 +83,25 @@
             <div class="card-body" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1rem;">
                 <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
                 <h4 class="fw-bold mb-2">Условие задачи:</h4>
+                {% if question_options %}
+                <!-- Multiple choice: radio buttons -->
+                <p class="fs-5 mb-3">{{ question_text }}</p>
+                <form id="optionsForm">
+                    {% for num, opt in question_options %}
+                    <div class="form-check mb-2 p-2 rounded" style="background: rgba(255,255,255,0.1);">
+                        <input class="form-check-input" type="radio"
+                               name="user_answer" id="opt{{ num }}"
+                               value="{{ num }}" required>
+                        <label class="form-check-label" for="opt{{ num }}">
+                            <strong>{{ num }}.</strong> {{ opt }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </form>
+                {% else %}
+                <!-- Free text question -->
                 <p class="fs-5">{{ task.question|format_question }}</p>
+                {% endif %}
             </div>
         </div>
 
@@ -107,6 +125,20 @@
                     {% endif %}
 
                     <div class="mb-3">
+                        {% if question_options %}
+                        <!-- Render hidden radio inputs so the form submits correctly -->
+                        {% for num, opt in question_options %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio"
+                                   name="user_answer" id="input_opt{{ num }}"
+                                   value="{{ num }}"
+                                   {% if form.user_answer.value == num %}checked{% endif %}>
+                            <label class="form-check-label fw-bold" for="input_opt{{ num }}">
+                                Вариант {{ num }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                        {% else %}
                         <label for="{{ form.user_answer.id_for_label }}" class="form-label fw-bold">
                             {{ form.user_answer.label }}
                         </label>
@@ -114,6 +146,7 @@
                         <div class="form-text">
                             Введите номера верных вариантов без пробелов (например: 124).
                         </div>
+                        {% endif %}
                         {% if form.user_answer.errors %}
                         <div class="invalid-feedback d-block">
                             {% for error in form.user_answer.errors %}
