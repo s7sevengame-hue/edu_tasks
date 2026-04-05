@@ -227,6 +227,8 @@ def solve_mode(request):
 
         queryset = Task.objects.exclude(id__in=viewed_ids)
         queryset = queryset.filter(subject=subject)
+        # Exclude broken tasks (corrupted during PDF extraction)
+        queryset = queryset.exclude(difficulty='broken')
 
         # Filter by category if specified
         if category:
@@ -261,27 +263,29 @@ def solve_mode(request):
         biology_categories = (
             Task.objects.filter(subject='biology')
             .exclude(id__in=viewed_ids)
+            .exclude(difficulty='broken')
             .values('topic')
             .annotate(count=Count('id'))
             .order_by('topic')
         )
-        biology_total = Task.objects.filter(subject='biology').count()
+        biology_total = Task.objects.filter(subject='biology').exclude(difficulty='broken').count()
         biology_remaining = Task.objects.filter(
             subject='biology'
-        ).exclude(id__in=viewed_ids).count()
+        ).exclude(id__in=viewed_ids).exclude(difficulty='broken').count()
 
         # Chemistry categories (symmetric with biology)
         chemistry_categories = (
             Task.objects.filter(subject='chemistry')
             .exclude(id__in=viewed_ids)
+            .exclude(difficulty='broken')
             .values('topic')
             .annotate(count=Count('id'))
             .order_by('topic')
         )
-        chemistry_total = Task.objects.filter(subject='chemistry').count()
+        chemistry_total = Task.objects.filter(subject='chemistry').exclude(difficulty='broken').count()
         chemistry_remaining = Task.objects.filter(
             subject='chemistry'
-        ).exclude(id__in=viewed_ids).count()
+        ).exclude(id__in=viewed_ids).exclude(difficulty='broken').count()
 
         context = {
             'task': None,
@@ -353,6 +357,12 @@ def solve_mode(request):
     tasks_viewed = completed_count + 1
     remaining_count = total_count - tasks_viewed
 
+    # Get previous task ID from session (for "back" button)
+    prev_task_id = request.session.get('last_task_id')
+
+    # Store current task ID in session for next "previous" navigation
+    request.session['last_task_id'] = task.id
+
     context = {
         'task': task,
         'form': form,
@@ -365,6 +375,7 @@ def solve_mode(request):
         'tasks_viewed': tasks_viewed,
         'remaining_count': remaining_count,
         'total_count': total_count,
+        'prev_task_id': prev_task_id,
     }
     return render(request, 'tasks/solve.html', context)
 
@@ -389,6 +400,8 @@ def next_task(request):
     ).values_list('task_id', flat=True)
 
     queryset = Task.objects.exclude(id__in=viewed_ids)
+    # Exclude broken tasks (corrupted during PDF extraction)
+    queryset = queryset.exclude(difficulty='broken')
 
     # Exclude the current task so we get a different one
     if current_task_id:
