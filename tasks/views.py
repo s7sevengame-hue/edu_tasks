@@ -493,9 +493,6 @@ def profile(request):
     # Calculate streak using Moscow time
     streak = calculate_streak(user)
 
-    # Calculate points
-    points = (mastered_count * 15) + (total_correct * 5)
-
     # Overall mastery percentage (based on mastered / total)
     mastery_percentage = 0
     if total_tasks > 0:
@@ -556,7 +553,6 @@ def profile(request):
         'attempted_tasks_count': attempted_tasks_count,
         'total_tasks': total_tasks,
         'streak': streak,
-        'points': points,
         'mastery_percentage': mastery_percentage,
         'attempted_percentage': attempted_percentage,
         'chemistry_total': chemistry_total,
