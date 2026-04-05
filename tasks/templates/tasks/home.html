@@ -75,13 +75,58 @@
 <!-- Features -->
 <section class="row g-4">
     <h2 class="text-center mb-4">Возможности приложения</h2>
+    {% if user.is_authenticated %}
+    <!-- Личный прогресс -->
+    <div class="col-md-4">
+        <a href="{% url 'tasks:profile' %}" class="text-decoration-none">
+            <div class="card h-100 border-0 shadow-sm feature-card">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                    <h5 class="card-title">Личный прогресс</h5>
+                    <p class="card-text text-muted">
+                        Отслеживайте статистику, серии дней и прогресс по каждому предмету.
+                    </p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Режим решения -->
+    <div class="col-md-4">
+        <a href="{% url 'tasks:solve_mode' %}" class="text-decoration-none">
+            <div class="card h-100 border-0 shadow-sm feature-card">
+                <div class="card-body">
+                    <i class="fas fa-pencil-alt fa-2x text-success mb-3"></i>
+                    <h5 class="card-title">Режим решения</h5>
+                    <p class="card-text text-muted">
+                        Решайте задачи по химии и биологии с мгновенной проверкой.
+                    </p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <!-- Создание задач -->
+    <div class="col-md-4">
+        <a href="{% url 'tasks:task_add' %}" class="text-decoration-none">
+            <div class="card h-100 border-0 shadow-sm feature-card">
+                <div class="card-body">
+                    <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
+                    <h5 class="card-title">Создание задач</h5>
+                    <p class="card-text text-muted">
+                        Добавляйте новые задачи с подробными решениями.
+                    </p>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% else %}
+    <!-- Для неавторизованных — просто карточки без ссылок -->
     <div class="col-md-4">
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-body">
-                <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
-                <h5 class="card-title">Создание задач</h5>
+                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
+                <h5 class="card-title">Личный прогресс</h5>
                 <p class="card-text text-muted">
-                    Добавляйте новые задачи по химии и биологии с подробными решениями.
+                    Отслеживайте статистику, серии дней и прогресс по каждому предмету.
                 </p>
             </div>
         </div>
@@ -92,7 +137,7 @@
                 <i class="fas fa-pencil-alt fa-2x text-success mb-3"></i>
                 <h5 class="card-title">Режим решения</h5>
                 <p class="card-text text-muted">
-                    Решайте задачи с мгновенной проверкой и объяснениями.
+                    Решайте задачи по химии и биологии с мгновенной проверкой.
                 </p>
             </div>
         </div>
@@ -100,13 +145,14 @@
     <div class="col-md-4">
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-body">
-                <i class="fas fa-chart-line fa-2x text-info mb-3"></i>
-                <h5 class="card-title">Личный прогресс</h5>
+                <i class="fas fa-plus-circle fa-2x text-primary mb-3"></i>
+                <h5 class="card-title">Создание задач</h5>
                 <p class="card-text text-muted">
-                    Отслеживайте статистику, серии дней и очки по каждому предмету.
+                    Добавляйте новые задачи с подробными решениями.
                 </p>
             </div>
         </div>
     </div>
+    {% endif %}
 </section>
 {% endblock %}
