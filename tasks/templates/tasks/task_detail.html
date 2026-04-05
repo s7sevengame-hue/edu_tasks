@@ -1,4 +1,5 @@
 {% extends 'tasks/base.html' %}
+{% load task_filters %}
 
 {% block title %}{{ task.topic }} — EduTasks{% endblock %}
 
@@ -9,7 +10,7 @@
         <nav aria-label="breadcrumb" class="mb-4">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item">
-                    <a href="{% url 'tasks:task_list' %}">Все задачи</a>
+                    <a href="{% url 'tasks:task_list' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}">Все задачи</a>
                 </li>
                 <li class="breadcrumb-item active">{{ task.topic }}</li>
             </ol>
@@ -26,6 +27,9 @@
             <div class="card-body">
                 <!-- Badges -->
                 <div class="mb-3">
+                    <span class="badge bg-secondary fs-6 me-1">
+                        <i class="fas fa-hashtag me-1"></i>{{ task.task_code }}
+                    </span>
                     {% if task.subject == 'chemistry' %}
                     <span class="badge bg-info fs-6 me-1">
                         <i class="fas fa-atom me-1"></i>Химия
@@ -48,7 +52,7 @@
                 <div class="mb-4">
                     <h5 class="text-muted">Условие задачи:</h5>
                     <div class="alert alert-light border-start border-primary border-4">
-                        <p class="mb-0">{{ task.question }}</p>
+                        <p class="mb-0">{{ task.question|format_question }}</p>
                     </div>
                 </div>
 
@@ -124,6 +128,7 @@
                        class="btn btn-sm btn-success me-2">
                         <i class="fas fa-pencil-alt me-1"></i>Решить
                     </a>
+                    {% if user.is_staff or task.author == user %}
                     <a href="{% url 'tasks:task_edit' task.pk %}"
                        class="btn btn-sm btn-outline-primary me-2">
                         <i class="fas fa-edit me-1"></i>Редактировать
@@ -132,13 +137,14 @@
                        class="btn btn-sm btn-outline-danger">
                         <i class="fas fa-trash me-1"></i>Удалить
                     </a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>
         </div>
 
         <div class="text-center mt-4">
-            <a href="{% url 'tasks:task_list' %}" class="btn btn-outline-secondary">
+            <a href="{% url 'tasks:task_list' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" class="btn btn-outline-secondary">
                 <i class="fas fa-arrow-left me-1"></i>Назад к списку
             </a>
         </div>

@@ -1,48 +1,10 @@
 {% extends 'tasks/base.html' %}
+{% load task_filters %}
 
 {% block title %}Решение задач — EduTasks{% endblock %}
 
 {% block extra_css %}
 <style>
-.flip-card {
-    perspective: 1000px;
-    min-height: 250px;
-    cursor: pointer;
-}
-.flip-card-inner {
-    position: relative;
-    width: 100%;
-    min-height: 250px;
-    transition: transform 0.6s;
-    transform-style: preserve-3d;
-}
-.flip-card.flipped .flip-card-inner {
-    transform: rotateY(180deg);
-}
-.flip-card-front, .flip-card-back {
-    position: relative;
-    width: 100%;
-    min-height: 250px;
-    backface-visibility: hidden;
-    border-radius: 1rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem;
-}
-.flip-card-front {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-}
-.flip-card-back {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    color: white;
-    transform: rotateY(180deg);
-    position: absolute;
-    top: 0;
-    left: 0;
-}
 .subject-card {
     transition: transform 0.2s, box-shadow 0.2s;
     cursor: pointer;
@@ -50,6 +12,17 @@
 .subject-card:hover {
     transform: translateY(-8px);
     box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.15) !important;
+}
+.options-list {
+    width: 100%;
+}
+.option-item {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+}
+.option-item:hover {
+    background: rgba(255, 255, 255, 0.2);
 }
 </style>
 {% endblock %}
@@ -69,30 +42,48 @@
         <i class="fas fa-dna text-danger me-1"></i>Биология
         {% endif %}
         — {{ task.topic }}
+        <span class="badge bg-secondary ms-2">
+            <i class="fas fa-hashtag me-1"></i>{{ task.task_code }}
+        </span>
     </p>
 </div>
 
 <div class="row justify-content-center">
     <div class="col-lg-8">
-        <!-- Task Card with Flip Animation -->
-        <div class="flip-card mb-4" id="flipCard" onclick="this.classList.toggle('flipped')">
-            <div class="flip-card-inner">
-                <div class="flip-card-front shadow-lg">
-                    <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
-                    <h4 class="fw-bold mb-2">Условие задачи:</h4>
-                    <p class="fs-5">{{ task.question }}</p>
-                    <small class="opacity-75 mt-3">Нажмите, чтобы увидеть ответ</small>
+        <!-- Progress Bar -->
+        {% if tasks_viewed and total_count %}
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold">
+                        <i class="fas fa-tasks text-primary me-1"></i>
+                        Задача {{ tasks_viewed }} из {{ total_count }}
+                    </span>
+                    <span class="badge bg-info">
+                        Осталось: {{ remaining_count }}
+                    </span>
                 </div>
-                <div class="flip-card-back shadow-lg">
-                    <i class="fas fa-check-circle fa-2x mb-3 opacity-75"></i>
-                    <h4 class="fw-bold mb-2">Правильный ответ:</h4>
-                    <p class="fs-5">{{ task.correct_answer }}</p>
-                    {% if task.explanation %}
-                    <p class="small fst-italic mt-2 opacity-75">
-                        {{ task.explanation|truncatechars:150 }}
-                    </p>
-                    {% endif %}
+                <div class="progress" style="height: 1.5rem;">
+                    {% widthratio tasks_viewed total_count 100 as progress_pct %}
+                    <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                         role="progressbar"
+                         style="width: {{ progress_pct }}%"
+                         aria-valuenow="{{ tasks_viewed }}"
+                         aria-valuemin="0"
+                         aria-valuemax="{{ total_count }}">
+                        {{ tasks_viewed }} / {{ total_count }} ({{ progress_pct }}%)
+                    </div>
                 </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Task Card -->
+        <div class="card shadow-lg border-0 mb-4">
+            <div class="card-body" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 1rem;">
+                <i class="fas fa-question-circle fa-2x mb-3 opacity-75"></i>
+                <h4 class="fw-bold mb-2">Условие задачи:</h4>
+                <p class="fs-5">{{ task.question|format_question }}</p>
             </div>
         </div>
 
@@ -161,7 +152,7 @@
                 {% endif %}
             </div>
             <div class="card-footer bg-light text-center">
-                <a href="{% url 'tasks:next_task' %}?subject={{ task.subject }}" class="btn btn-primary me-2">
+                <a href="{% url 'tasks:next_task' %}?subject={{ task.subject }}&category={{ task.topic }}&current_task_id={{ task.id }}" class="btn btn-primary me-2">
                     <i class="fas fa-forward me-1"></i>Следующая задача
                 </a>
                 <a href="{% url 'tasks:solve_mode' %}" class="btn btn-outline-info me-2">
@@ -182,56 +173,75 @@
         <i class="fas fa-pencil-alt text-primary me-2"></i>
         Режим решения задач
     </h1>
-    <p class="text-muted">Выберите предмет для решения задач</p>
+    <p class="text-muted">Выберите предмет и категорию для решения задач</p>
 </div>
 
-<div class="row justify-content-center g-4">
-    <!-- Chemistry -->
-    <div class="col-md-5">
-        <a href="{% url 'tasks:solve_mode' %}?subject=chemistry" class="text-decoration-none">
+<!-- Chemistry -->
+<div class="text-center mb-4">
+    <h3>
+        <i class="fas fa-atom text-info me-2"></i>Химия
+    </h3>
+    {% if chemistry_remaining is not None %}
+    <p class="text-muted">Осталось задач: {{ chemistry_remaining }} из {{ chemistry_total }}</p>
+    {% endif %}
+</div>
+<div class="row justify-content-center g-4 mb-4">
+    {% for cat in chemistry_categories %}
+    <div class="col-md-4">
+        <a href="{% url 'tasks:solve_mode' %}?subject=chemistry&category={{ cat.topic }}" class="text-decoration-none">
             <div class="card subject-card shadow-lg border-0 h-100">
                 <div class="card-body text-center py-5">
-                    <i class="fas fa-atom fa-4x text-info mb-4"></i>
-                    <h3 class="fw-bold text-info">Химия</h3>
-                    <p class="text-muted">
-                        {% if chemistry_count > 0 %}
-                        {{ chemistry_count }} задач доступно
-                        {% else %}
-                        Задач пока нет
-                        {% endif %}
-                    </p>
-                    {% if chemistry_count > 0 %}
+                    <i class="fas fa-flask fa-3x text-info mb-4"></i>
+                    <h4 class="fw-bold text-info">{{ cat.topic }}</h4>
+                    <p class="text-muted">{{ cat.count }} задач</p>
                     <span class="btn btn-info btn-lg">
                         <i class="fas fa-play me-1"></i>Начать
                     </span>
-                    {% endif %}
                 </div>
             </div>
         </a>
     </div>
-    <!-- Biology -->
-    <div class="col-md-5">
-        <a href="{% url 'tasks:solve_mode' %}?subject=biology" class="text-decoration-none">
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>Задач по химии пока нет
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Biology -->
+<div class="text-center mb-4">
+    <h3>
+        <i class="fas fa-dna text-danger me-2"></i>Биология
+    </h3>
+    {% if biology_remaining is not None %}
+    <p class="text-muted">Осталось задач: {{ biology_remaining }} из {{ biology_total }}</p>
+    {% endif %}
+</div>
+<div class="row justify-content-center g-4 mb-4">
+    {% for cat in biology_categories %}
+    <div class="col-md-4">
+        <a href="{% url 'tasks:solve_mode' %}?subject=biology&category={{ cat.topic }}" class="text-decoration-none">
             <div class="card subject-card shadow-lg border-0 h-100">
                 <div class="card-body text-center py-5">
-                    <i class="fas fa-dna fa-4x text-danger mb-4"></i>
-                    <h3 class="fw-bold text-danger">Биология</h3>
-                    <p class="text-muted">
-                        {% if biology_count > 0 %}
-                        {{ biology_count }} задач доступно
-                        {% else %}
-                        Задач пока нет
-                        {% endif %}
-                    </p>
-                    {% if biology_count > 0 %}
+                    <i class="fas fa-book fa-3x text-danger mb-4"></i>
+                    <h4 class="fw-bold text-danger">{{ cat.topic }}</h4>
+                    <p class="text-muted">{{ cat.count }} задач</p>
                     <span class="btn btn-danger btn-lg">
                         <i class="fas fa-play me-1"></i>Начать
                     </span>
-                    {% endif %}
                 </div>
             </div>
         </a>
     </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle me-2"></i>Задач по биологии пока нет
+        </div>
+    </div>
+    {% endfor %}
 </div>
 
 <div class="text-center mt-5">
@@ -243,12 +253,4 @@
 {% endblock %}
 
 {% block extra_js %}
-{% if task %}
-<script>
-// Auto-flip when result is shown
-{% if result %}
-document.getElementById('flipCard').classList.add('flipped');
-{% endif %}
-</script>
-{% endif %}
 {% endblock %}

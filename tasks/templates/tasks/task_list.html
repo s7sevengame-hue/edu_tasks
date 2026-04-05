@@ -41,6 +41,19 @@
                     </option>
                 </select>
             </div>
+            <!-- Category Filter -->
+            <div class="col-md-3">
+                <label for="category" class="form-label">Категория</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">Все категории</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.topic }}"
+                            {% if current_category == cat.topic %}selected{% endif %}>
+                        {{ cat.topic }} ({{ cat.count }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
             <!-- Difficulty Filter -->
             <div class="col-md-2">
                 <label for="difficulty" class="form-label">Сложность</label>
@@ -61,7 +74,7 @@
                 </select>
             </div>
             <!-- Sorting -->
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label for="sort" class="form-label">Сортировка</label>
                 <select class="form-select" id="sort" name="sort">
                     <option value="-created_at"
@@ -74,7 +87,7 @@
                     </option>
                     <option value="topic"
                             {% if current_sort == 'topic' %}selected{% endif %}>
-                        По теме (А-Я)
+                        По категории (А-Я)
                     </option>
                     <option value="difficulty"
                             {% if current_sort == 'difficulty' %}selected{% endif %}>
@@ -83,8 +96,8 @@
                 </select>
             </div>
             <!-- Submit -->
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary w-100">
+            <div class="col-md-12 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary">
                     <i class="fas fa-search me-1"></i>Найти
                 </button>
             </div>
@@ -100,6 +113,9 @@
         <div class="d-flex w-100 justify-content-between align-items-start">
             <div>
                 <div class="mb-1">
+                    <span class="badge bg-secondary me-1">
+                        <i class="fas fa-hashtag me-1"></i>{{ task.task_code }}
+                    </span>
                     {% if task.subject == 'chemistry' %}
                     <span class="badge bg-info me-1">
                         <i class="fas fa-atom me-1"></i>Химия
@@ -143,13 +159,13 @@
         {% if page_obj.has_previous %}
         <li class="page-item">
             <a class="page-link"
-               href="?page=1&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+               href="?page=1&search={{ current_search }}&subject={{ current_subject }}&category={{ current_category }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
                 <i class="fas fa-angle-double-left"></i>
             </a>
         </li>
         <li class="page-item">
             <a class="page-link"
-               href="?page={{ page_obj.previous_page_number }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+               href="?page={{ page_obj.previous_page_number }}&search={{ current_search }}&subject={{ current_subject }}&category={{ current_category }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
                 <i class="fas fa-angle-left"></i>
             </a>
         </li>
@@ -162,13 +178,13 @@
         {% if page_obj.has_next %}
         <li class="page-item">
             <a class="page-link"
-               href="?page={{ page_obj.next_page_number }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+               href="?page={{ page_obj.next_page_number }}&search={{ current_search }}&subject={{ current_subject }}&category={{ current_category }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
                 <i class="fas fa-angle-right"></i>
             </a>
         </li>
         <li class="page-item">
             <a class="page-link"
-               href="?page={{ paginator.num_pages }}&search={{ current_search }}&subject={{ current_subject }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
+               href="?page={{ paginator.num_pages }}&search={{ current_search }}&subject={{ current_subject }}&category={{ current_category }}&difficulty={{ current_difficulty }}&sort={{ current_sort }}">
                 <i class="fas fa-angle-double-right"></i>
             </a>
         </li>
