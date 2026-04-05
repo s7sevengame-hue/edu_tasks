@@ -1,11 +1,14 @@
 """Views for the tasks application."""
+import re
 from datetime import timedelta
+from urllib.parse import urlencode
 
+import pytz
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -18,6 +21,7 @@ from django.views.generic import (
 )
 
 from .forms import AnswerForm, CustomUserCreationForm, TaskForm
+from .mixins import OwnerRequiredMixin
 from .models import Task, UserProgress
 
 
@@ -66,6 +70,11 @@ class TaskListView(ListView):
         if subject:
             queryset = queryset.filter(subject=subject)
 
+        # Filter by category (topic)
+        category = self.request.GET.get('category', '')
+        if category:
+            queryset = queryset.filter(topic=category)
+
         # Filter by difficulty
         difficulty = self.request.GET.get('difficulty', '')
         if difficulty:
@@ -87,10 +96,20 @@ class TaskListView(ListView):
         context = super().get_context_data(**kwargs)
         context['current_search'] = self.request.GET.get('search', '')
         context['current_subject'] = self.request.GET.get('subject', '')
+        context['current_category'] = self.request.GET.get('category', '')
         context['current_difficulty'] = self.request.GET.get(
             'difficulty', ''
         )
         context['current_sort'] = self.request.GET.get('sort', '-created_at')
+
+        # Get unique topic/category choices with counts
+        all_tasks = Task.objects.all()
+        categories = (
+            all_tasks.values('topic')
+            .annotate(count=Count('id'))
+            .order_by('topic')
+        )
+        context['categories'] = categories
         return context
 
 
@@ -102,13 +121,18 @@ class TaskDetailView(DetailView):
     context_object_name = 'task'
 
     def get_context_data(self, **kwargs):
-        """Add user-specific progress data if user is authenticated."""
+        """Add user-specific progress data if user is authenticated.
+
+        Progress is NOT created here — it is only fetched if it
+        already exists.  Creation happens exclusively when the
+        user actually submits an answer in solve_mode (POST).
+        """
         context = super().get_context_data(**kwargs)
         if self.request.user.is_authenticated:
-            progress, _ = UserProgress.objects.get_or_create(
+            progress = UserProgress.objects.filter(
                 user=self.request.user,
                 task=self.object,
-            )
+            ).first()
             context['user_progress'] = progress
         return context
 
@@ -122,7 +146,8 @@ class TaskCreateView(LoginRequiredMixin, CreateView):
     success_url = reverse_lazy('tasks:task_list')
 
     def form_valid(self, form):
-        """Display a success message after task creation."""
+        """Set the author to the current user and show success message."""
+        form.instance.author = self.request.user
         messages.success(
             self.request,
             f'Задача по теме «{form.cleaned_data["topic"]}» '
@@ -131,8 +156,8 @@ class TaskCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class TaskUpdateView(LoginRequiredMixin, UpdateView):
-    """Edit an existing task."""
+class TaskUpdateView(LoginRequiredMixin, OwnerRequiredMixin, UpdateView):
+    """Edit an existing task. Only the author can edit."""
 
     model = Task
     form_class = TaskForm
@@ -149,8 +174,8 @@ class TaskUpdateView(LoginRequiredMixin, UpdateView):
         return super().form_valid(form)
 
 
-class TaskDeleteView(LoginRequiredMixin, DeleteView):
-    """Delete a task."""
+class TaskDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
+    """Delete a task. Only the author can delete."""
 
     model = Task
     template_name = 'tasks/task_confirm_delete.html'
@@ -168,41 +193,104 @@ class TaskDeleteView(LoginRequiredMixin, DeleteView):
 
 # ── Solve mode ─────────────────────────────────────────────────────────
 
+def _normalize_answer(text):
+    """Normalize answer text for comparison.
+
+    Converts to lowercase, strips leading/trailing whitespace,
+    collapses internal whitespace, and removes common punctuation
+    that shouldn't affect answer correctness.
+    """
+    text = text.strip().lower()
+    # Collapse multiple spaces into one
+    text = re.sub(r'\s+', ' ', text)
+    # Remove spaces around common operators
+    text = text.replace(' + ', '+').replace(' +', '+').replace('+ ', '+')
+    text = text.replace(' - ', '-').replace(' -', '-').replace('- ', '-')
+    text = text.replace(' = ', '=').replace(' =', '=').replace('= ', '=')
+    return text
+
+
 @login_required
 def solve_mode(request):
     """Display the solve mode for a specific task or subject selection."""
     task_id = request.GET.get('task_id', '')
     subject = request.GET.get('subject', '')
+    category = request.GET.get('category', '')
 
     if task_id:
         task = get_object_or_404(Task, id=task_id)
     elif subject:
         # Subject is specified — find a task for that subject
-        unmastered_ids = UserProgress.objects.filter(
+        viewed_ids = UserProgress.objects.filter(
             user=request.user,
-            mastered=True,
         ).values_list('task_id', flat=True)
 
-        queryset = Task.objects.exclude(id__in=unmastered_ids)
+        queryset = Task.objects.exclude(id__in=viewed_ids)
         queryset = queryset.filter(subject=subject)
+
+        # Filter by category if specified
+        if category:
+            queryset = queryset.filter(topic=category)
 
         task = queryset.first()
         if not task:
-            messages.info(
-                request,
-                'Вы решили все задачи по этому предмету! Отличная работа!',
-            )
+            if category:
+                messages.info(
+                    request,
+                    f'Вы решили все задачи по категории «{category}»! '
+                    f'Отличная работа!',
+                )
+            else:
+                messages.info(
+                    request,
+                    'Вы решили все задачи по этому предмету! '
+                    'Отличная работа!',
+                )
             return redirect('tasks:profile')
     else:
         # No subject specified — show subject selection page
         task = None
 
     if task is None:
-        # Show subject selection
+        # Show subject selection with remaining task counts
+        viewed_ids = UserProgress.objects.filter(
+            user=request.user,
+        ).values_list('task_id', flat=True)
+
+        # Biology categories
+        biology_categories = (
+            Task.objects.filter(subject='biology')
+            .exclude(id__in=viewed_ids)
+            .values('topic')
+            .annotate(count=Count('id'))
+            .order_by('topic')
+        )
+        biology_total = Task.objects.filter(subject='biology').count()
+        biology_remaining = Task.objects.filter(
+            subject='biology'
+        ).exclude(id__in=viewed_ids).count()
+
+        # Chemistry categories (symmetric with biology)
+        chemistry_categories = (
+            Task.objects.filter(subject='chemistry')
+            .exclude(id__in=viewed_ids)
+            .values('topic')
+            .annotate(count=Count('id'))
+            .order_by('topic')
+        )
+        chemistry_total = Task.objects.filter(subject='chemistry').count()
+        chemistry_remaining = Task.objects.filter(
+            subject='chemistry'
+        ).exclude(id__in=viewed_ids).count()
+
         context = {
             'task': None,
-            'chemistry_count': Task.objects.filter(subject='chemistry').count(),
-            'biology_count': Task.objects.filter(subject='biology').count(),
+            'chemistry_total': chemistry_total,
+            'chemistry_remaining': chemistry_remaining,
+            'chemistry_categories': chemistry_categories,
+            'biology_total': biology_total,
+            'biology_remaining': biology_remaining,
+            'biology_categories': biology_categories,
         }
         return render(request, 'tasks/solve.html', context)
 
@@ -216,13 +304,13 @@ def solve_mode(request):
             user_answer = form.cleaned_data['user_answer']
             correct_answer = task.correct_answer
 
-            # Compare answers ignoring case and extra whitespace
+            # Compare answers with smart normalization
             is_correct = (
-                user_answer.strip().lower()
-                == correct_answer.strip().lower()
+                _normalize_answer(user_answer)
+                == _normalize_answer(correct_answer)
             )
 
-            # Update progress
+            # Update progress (only on POST — actual answer submission)
             progress, _ = UserProgress.objects.get_or_create(
                 user=request.user,
                 task=task,
@@ -246,38 +334,97 @@ def solve_mode(request):
 
             progress.save()
 
+    # Count tasks already viewed (any UserProgress entry exists)
+    viewed_ids = UserProgress.objects.filter(
+        user=request.user,
+    ).values_list('task_id', flat=True)
+
+    completed_count = Task.objects.filter(
+        id__in=viewed_ids,
+        subject=task.subject,
+        topic=task.topic,
+    ).exclude(id=task.id).count()
+
+    # Total tasks in this category
+    total_query = Task.objects.filter(subject=task.subject, topic=task.topic)
+    total_count = total_query.count()
+
+    # Current position = already viewed + 1
+    tasks_viewed = completed_count + 1
+    remaining_count = total_count - tasks_viewed
+
     context = {
         'task': task,
         'form': form,
         'result': result,
         'is_correct': is_correct,
-        'chemistry_count': Task.objects.filter(subject='chemistry').count(),
-        'biology_count': Task.objects.filter(subject='biology').count(),
+        'chemistry_total': Task.objects.filter(
+            subject='chemistry'
+        ).count(),
+        'biology_total': Task.objects.filter(subject='biology').count(),
+        'tasks_viewed': tasks_viewed,
+        'remaining_count': remaining_count,
+        'total_count': total_count,
     }
     return render(request, 'tasks/solve.html', context)
 
 
 @login_required
 def next_task(request):
-    """Redirect to the next unmastered task, optionally filtered by subject."""
-    subject = request.GET.get('subject', '')
+    """Redirect to the next unviewed task, filtered by subject/category.
 
-    unmastered_ids = UserProgress.objects.filter(
+    Uses a hash-based pseudo-random ordering so that each user sees
+    tasks in a different (but consistent) order without the
+    performance penalty of ``order_by('?')``.
+    """
+    import hashlib
+
+    subject = request.GET.get('subject', '')
+    category = request.GET.get('category', '')
+    current_task_id = request.GET.get('current_task_id', '')
+
+    # Exclude tasks that have been viewed (any progress entry exists)
+    viewed_ids = UserProgress.objects.filter(
         user=request.user,
-        mastered=True,
     ).values_list('task_id', flat=True)
 
-    queryset = Task.objects.exclude(id__in=unmastered_ids)
+    queryset = Task.objects.exclude(id__in=viewed_ids)
+
+    # Exclude the current task so we get a different one
+    if current_task_id:
+        queryset = queryset.exclude(id=current_task_id)
+
     if subject:
         queryset = queryset.filter(subject=subject)
+    if category:
+        queryset = queryset.filter(topic=category)
 
     next_task_obj = queryset.first()
+    if not next_task_obj:
+        messages.info(request, 'Вы решили все доступные задачи!')
+        return redirect('tasks:profile')
 
-    if next_task_obj:
-        return redirect(f'{reverse("tasks:solve_mode")}?task_id={next_task_obj.id}')
+    # Pseudo-random selection: hash each task id with user's username
+    # and pick the one with the smallest hash value.
+    # This avoids the expensive order_by('?') while still giving
+    # each user a different order.
+    seed = f'{request.user.username}-next-task'.encode()
+    best_obj = None
+    best_hash = None
+    for obj in queryset:
+        h = int(hashlib.md5(seed + str(obj.id).encode()).hexdigest(), 16)
+        if best_hash is None or h < best_hash:
+            best_hash = h
+            best_obj = obj
 
-    messages.info(request, 'Вы решили все доступные задачи!')
-    return redirect('tasks:profile')
+    if best_obj:
+        next_task_obj = best_obj
+
+    url = reverse('tasks:solve_mode')
+    params = {'task_id': next_task_obj.id}
+    if category:
+        params['category'] = category
+    return redirect(f'{url}?{urlencode(params)}')
 
 
 # ── User profile ───────────────────────────────────────────────────────
@@ -287,18 +434,18 @@ def profile(request):
     """Display the user's personal dashboard with statistics."""
     user = request.user
 
-    # Overall statistics
+    # Overall statistics — use Sum for actual totals
     total_progress = UserProgress.objects.filter(user=user)
     total_attempted = total_progress.aggregate(
-        total=Count('times_attempted')
+        total=Sum('times_attempted')
     )['total'] or 0
     total_correct = total_progress.aggregate(
-        total=Count('correct_answers')
+        total=Sum('correct_answers')
     )['total'] or 0
     mastered_count = total_progress.filter(mastered=True).count()
     total_tasks = Task.objects.count()
 
-    # Calculate streak
+    # Calculate streak using Moscow time
     streak = calculate_streak(user)
 
     # Calculate points
@@ -360,17 +507,34 @@ def profile(request):
     return render(request, 'tasks/profile.html', context)
 
 
+def _get_moscow_now():
+    """Get current time in Europe/Moscow timezone."""
+    moscow_tz = pytz.timezone('Europe/Moscow')
+    utc_now = timezone.now()
+    return utc_now.astimezone(moscow_tz)
+
+
 def calculate_streak(user):
-    """Calculate the current day streak for a user."""
-    today = timezone.now().date()
+    """Calculate the current day streak for a user using Moscow time."""
+    moscow_now = _get_moscow_now()
+    today = moscow_now.date()
     streak = 0
 
-    progress_records = UserProgress.objects.filter(
+    # Get distinct Moscow dates of last attempts
+    moscow_dates = set()
+    for record in UserProgress.objects.filter(
         user=user,
         last_attempt__isnull=False,
-    ).dates('last_attempt', 'day').order_by('-last_attempt')
+    ):
+        if record.last_attempt:
+            moscow_date = record.last_attempt.astimezone(
+                pytz.timezone('Europe/Moscow')
+            ).date()
+            moscow_dates.add(moscow_date)
 
-    for i, attempt_date in enumerate(progress_records):
+    sorted_dates = sorted(moscow_dates, reverse=True)
+
+    for i, attempt_date in enumerate(sorted_dates):
         expected_date = today - timedelta(days=i)
         if attempt_date == expected_date:
             streak += 1
@@ -381,25 +545,45 @@ def calculate_streak(user):
 
 
 def get_recent_progress_data(user, days=7):
-    """Get attempt activity for the last N days."""
-    today = timezone.now().date()
-    data = []
+    """Get attempt activity for the last N days using Moscow time.
 
+    Fetches all UserProgress records in one query and groups them
+    in Python instead of running a separate query per day.
+    """
+    moscow_now = _get_moscow_now()
+    today = moscow_now.date()
+    moscow_tz = pytz.timezone('Europe/Moscow')
+
+    # Fetch all progress records once
+    all_progress = UserProgress.objects.filter(
+        user=user,
+        last_attempt__isnull=False,
+    )
+
+    # Pre-compute date range
+    start_date = today - timedelta(days=days - 1)
+
+    # Aggregate by Moscow date in Python
+    daily_data = {}
+    for record in all_progress:
+        if record.last_attempt:
+            moscow_date = record.last_attempt.astimezone(moscow_tz).date()
+            if start_date <= moscow_date <= today:
+                key = moscow_date
+                if key not in daily_data:
+                    daily_data[key] = {'attempts': 0, 'correct': 0}
+                daily_data[key]['attempts'] += record.times_attempted
+                daily_data[key]['correct'] += record.correct_answers
+
+    # Build ordered list with zero-fill for missing days
+    data = []
     for i in range(days - 1, -1, -1):
         date = today - timedelta(days=i)
-
-        day_progress = UserProgress.objects.filter(
-            user=user,
-            last_attempt__date=date,
-        ).aggregate(
-            attempts=Count('times_attempted'),
-            correct=Count('correct_answers'),
-        )
-
+        entry = daily_data.get(date, {'attempts': 0, 'correct': 0})
         data.append({
             'date': date.strftime('%d.%m'),
-            'attempts': day_progress['attempts'] or 0,
-            'correct': day_progress['correct'] or 0,
+            'attempts': entry['attempts'],
+            'correct': entry['correct'],
         })
 
     return data
