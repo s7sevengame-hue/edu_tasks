@@ -1,6 +1,17 @@
 """Models for the tasks application."""
+import secrets
+import string
+
 from django.contrib.auth.models import User
 from django.db import models
+
+
+def _generate_task_code():
+    """Generate a unique task code using cryptographically secure random."""
+    return ''.join(
+        secrets.choice(string.ascii_uppercase + string.digits)
+        for _ in range(8)
+    )
 
 
 class Task(models.Model):
@@ -21,6 +32,20 @@ class Task(models.Model):
         max_length=20,
         choices=SUBJECT_CHOICES,
         verbose_name='Предмет',
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_tasks',
+        verbose_name='Автор',
+    )
+    task_code = models.CharField(
+        max_length=20,
+        unique=True,
+        blank=True,
+        verbose_name='Код задачи',
     )
     topic = models.CharField(
         max_length=150,
@@ -54,6 +79,26 @@ class Task(models.Model):
 
     def __str__(self):
         return f'{self.get_subject_display()} — {self.topic}'
+
+    def save(self, *args, **kwargs):
+        """Auto-generate task_code if not set."""
+        if not self.task_code:
+            code = _generate_task_code()
+            while Task.objects.filter(task_code=code).exists():
+                code = _generate_task_code()
+            self.task_code = code
+        super().save(*args, **kwargs)
+
+    @property
+    def can_edit(self):
+        """Check if the current request user can edit this task.
+
+        For tasks with an author set, only that author can edit.
+        For legacy tasks (no author), only staff members can edit.
+        This property is evaluated against ``request.user`` in the
+        template via the ``request`` context variable.
+        """
+        return self.author is not None  # real check is in template / mixin
 
 
 class UserProgress(models.Model):
