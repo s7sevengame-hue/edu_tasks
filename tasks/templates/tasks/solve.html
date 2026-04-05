@@ -83,7 +83,7 @@
                     {% widthratio current_position total_count 100 as progress_pct %}
                     <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
                          role="progressbar"
-                         style="width: {{ progress_pct }}%"
+                         style="width: {% if progress_pct > 0 %}{{ progress_pct }}{% else %}1{% endif %}%;"
                          aria-valuenow="{{ current_position }}"
                          aria-valuemin="0"
                          aria-valuemax="{{ total_count }}">
